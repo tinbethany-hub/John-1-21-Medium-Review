@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gospel of John (1-21) - Exact Wording Jeopardy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --gold-light: #f4e4a6;
+            --deep-blue: #1a1a3e;
+            --royal-blue: #2d2d6b;
+            --parchment: #f5f0e1;
+        }
+
+        body {
+            font-family: 'Lora', Georgia, serif;
+            background: linear-gradient(135deg, var(--deep-blue) 0%, #0d0d1f 100%);
+            min-height: 100vh;
+            color: var(--parchment);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; }
+
+        header {
+            text-align: center;
+            padding: 20px;
+            border-bottom: 3px solid var(--gold);
+            margin-bottom: 30px;
+        }
+
+        h1 { font-family: 'Cinzel', serif; color: var(--gold); font-size: 2.5rem; margin: 0; }
+
+        .setup-box {
+            background: rgba(45, 45, 107, 0.7);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid var(--gold);
+            text-align: center;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            background: var(--gold);
+            border: none;
+            font-family: 'Cinzel', serif;
+            font-weight: 900;
+            cursor: pointer;
+            border-radius: 5px;
+            margin: 10px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--gold);
+            color: var(--gold);
+        }
+
+        .btn-outline.active { background: var(--gold); color: var(--deep-blue); }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .cat-header {
+            background: var(--gold);
+            color: var(--deep-blue);
+            padding: 15px;
+            text-align: center;
+            font-family: 'Cinzel', serif;
+            font-weight: 900;
+            border-radius: 5px;
+        }
+
+        .q-cell {
+            background: var(--royal-blue);
+            border: 2px solid var(--gold);
+            color: var(--gold);
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            border-radius: 5px;
+        }
+
+        .q-cell.used { opacity: 0.2; cursor: default; }
+
+        .scores {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .team-card {
+            padding: 10px 20px;
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            text-align: center;
+            background: rgba(0,0,0,0.3);
+            flex: 1;
+        }
+
+        .team-card.active { border-color: white; background: rgba(212, 175, 55, 0.2); }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 100;
+            justify-content: center; align-items: center;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: var(--deep-blue);
+            border: 3px solid var(--gold);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .opt {
+            padding: 12px;
+            border: 1px solid var(--gold);
+            margin: 8px 0;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .opt.selected { border-color: white; background: rgba(255,255,255,0.1); }
+        .opt.correct { background: #2e7d32 !important; border-color: #4caf50; }
+        .opt.incorrect { background: #c62828 !important; border-color: #f44336; }
+
+        .feedback { margin-top: 15px; padding: 15px; border-radius: 8px; display: none; text-align: center; }
+        .feedback.active { display: block; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header><h1>GOSPEL OF JOHN (1-21)</h1></header>
+
+        <div id="setup" class="setup-box">
+            <h2>Select Teams</h2>
+            <button class="btn btn-outline" onclick="setTeamCount(2)">2 Teams</button>
+            <button class="btn btn-outline active" onclick="setTeamCount(3)">3 Teams</button>
+            <button class="btn btn-outline" onclick="setTeamCount(4)">4 Teams</button>
+            <div id="team-names" style="margin: 20px 0;"></div>
+            <button class="btn" onclick="initGame()">START GAME</button>
+        </div>
+
+        <div id="game" class="hidden">
+            <div id="score-board" class="scores"></div>
+            <div id="board" class="game-board"></div>
+        </div>
+    </div>
+
+    <div id="q-modal" class="modal">
+        <div class="modal-content" id="modal-inner"></div>
+    </div>
+
+    <script>
+        const data = {
+            tf: [
+                { q: "At Jesus' entry into Jerusalem, the crowd that was with him when he called Lazarus from the tomb and raised him from the dead continued to spread the word. (John 12:17)", a: true, exp: "TRUE" },
+                { q: "Jesus said to the disciple whom he loved: \"Very truly I tell you, when you were younger you dressed yourself and went where you wanted; but when you are old you will stretch out your hands, and someone else will dress you and lead you where you do not want to go.\" (John 21:18)", a: false, exp: "FALSE: Jesus said this to Peter, not the disciple whom He loved." },
+                { q: "Now there is in Jerusalem near the Sheep Gate a pool, which in Aramaic is called Bethesda. (John 5:2)", a: true, exp: "TRUE" },
+                { q: "\"He will glorify me because it is from me that he will receive what he will make known to you.\" (John 16:14)", a: true, exp: "TRUE" },
+                { q: "The Pharisees asked the man who had been healed how he had received his sight because they also wanted to become Jesus' disciples. (John 9:27)", a: false, exp: "FALSE: The Pharisees did not want to become disciples; the man asked sarcastically." },
+                { q: "Peter was from Bethesda. (John 1:44)", a: false, exp: "FALSE: Peter was from Bethsaida, not Bethesda." },
+                { q: "Jesus said to Pilate: \"You would have no power over me if it were not given to you from above. Therefore the one who handed me over to you is guilty of a greater sin.\" And from then on, Pilate tried to set Jesus free. (John 19:11-12)", a: true, exp: "TRUE" },
+                { q: "From the Festival of Tabernacles, Jesus went to the Mount of Olives, but at dawn he appeared again in the temple courts. (John 7:10, 8:1-2)", a: true, exp: "TRUE" },
+                { q: "Jesus, who knew all that was going to happen to him, when he saw those who came to arrest him, went out to them. (John 18:4)", a: true, exp: "TRUE" },
+                { q: "As soon as Judas took the bread, Satan entered into him. (John 13:27)", a: true, exp: "TRUE" },
+                { q: "Many of the leaders among the Jews believed in Jesus, but because of the crowd they would not openly acknowledge their faith. (John 12:42)", a: false, exp: "FALSE: Because of the Pharisees, not the crowd." },
+                { q: "The disciples did not understand whom Jesus was speaking about when he said that one of them would betray him. (John 13:22)", a: true, exp: "TRUE" },
+                { q: "While the disciples were together, Jesus came and stood among them and said, \"Peace be with you!\" After he said this, he showed them his hands and side. (John 20:19-20)", a: true, exp: "TRUE" },
+                { q: "It was the day of Preparation of the Passover; it was about noon when Pilate brought Jesus out and sat down on the judge's seat. (John 19:13-14)", a: true, exp: "TRUE" },
+                { q: "Jesus said: \"I am the good shepherd. I know my sheep and my sheep know me—just as the Father knows me and I know the Father.\" (John 10:14-15)", a: true, exp: "TRUE" },
+                { q: "Everyone who sins is a slave to sin. (John 8:34)", a: true, exp: "TRUE" },
+                { q: "On the last and greatest day of the festival, Jesus stood and said in a loud voice, \"Let anyone who is thirsty come to me and drink.\" (John 7:37)", a: true, exp: "TRUE" },
+                { q: "Jesus crossed to the far shore of the Sea of Galilee and a great crowd of people followed him because they saw the signs he had performed by healing the sick. (John 6:1-2)", a: false, exp: "FALSE: The statement mixes context details." },
+                { q: "Jesus' servants did not fight to prevent him from being handed over to the Jewish leaders. (John 18:36)", a: true, exp: "TRUE" },
+                { q: "The chief priests took Jesus and led him away to be crucified. (John 19:15-16)", a: false, exp: "FALSE: The soldiers took charge of Jesus, not the chief priests." },
+                { q: "Abraham and the prophets died, but if anyone keeps Jesus' word, they will never taste death. (John 8:52)", a: true, exp: "TRUE" },
+                { q: "\"I will ask the Father, and he will give you another advocate to help you and be with you forever—the Spirit of truth... you know him, for he lives with you and will be in you.\" (John 14:16-17)", a: true, exp: "TRUE" },
+                { q: "The Jews claimed that they were disciples of Moses. (John 9:28)", a: true, exp: "TRUE" },
+                { q: "Now there is in Jerusalem near the Sheep Gate a pool, which in Aramaic is called Bethesda. (John 5:2)", a: true, exp: "TRUE" }
+            ],
+            mc: [
+                { q: "What is the second sign Jesus performed after coming from Judea to Galilee? (John 4:46-54)", opts: ["healing the son of a royal official", "raising a widow's son", "delivering a demon-possessed son"], a: 0, ref: "John 4:46-54" },
+                { q: "What made the Jews say that Jesus loved Lazarus? (John 11:35-36)", opts: ["the fact that Jesus was deeply moved at his tomb", "the fact that Jesus was troubled at his tomb", "the fact that Jesus wept at his tomb"], a: 2, ref: "John 11:35-36" },
+                { q: "About what hour of the day did John's disciples go to see where Jesus was staying? (John 1:39)", opts: ["the sixth", "the ninth", "the tenth"], a: 2, ref: "John 1:39" },
+                { q: "On what day was Jesus crucified? (John 19:31)", opts: ["on the Sabbath", "on the day of Preparation", "on the day of Passover"], a: 1, ref: "John 19:31" },
+                { q: "About whom did Jesus say: \"If I had not come and spoken to them, they would not be guilty of sin\"? (John 15:22, 24)", opts: ["Pharisees", "Jews", "the world"], a: 2, ref: "John 15:22" },
+                { q: "To what town did the Lord Jesus go from Cana in Galilee? (John 2:12)", opts: ["Capernaum", "Jerusalem", "Nazareth"], a: 0, ref: "John 2:12" },
+                { q: "All judgment has been entrusted by God the Father to: (John 5:22)", opts: ["the Son", "Moses", "people"], a: 0, ref: "John 5:22" },
+                { q: "What practice did the Jews perform on the Sabbath so as not to break the Law of Moses? (John 7:22-23)", opts: ["circumcision", "doing good", "bringing sacrifices to the Temple"], a: 0, ref: "John 7:22-23" },
+                { q: "What was Jesus' reaction when he saw Mary weeping at the tomb of his friend? (John 11:33)", opts: ["he looked up to heaven and thanked the Father", "he was deeply moved in spirit and troubled", "he immediately called Lazarus out"], a: 1, ref: "John 11:33" },
+                { q: "Between John's disciples and a certain Jew, a dispute arose concerning: (John 3:25)", opts: ["baptism", "ceremonial washing", "John's testimony"], a: 1, ref: "John 3:25" },
+                { q: "What did Jesus answer Peter when he said: \"You shall never wash my feet\"? (John 13:8)", opts: ["\"You do not realize now what I am doing, but later you will understand.\"", "\"Unless I wash you, you have no part with me.\"", "\"Those who have had a bath need only to wash their feet; their whole body is clean.\""], a: 1, ref: "John 13:8" },
+                { q: "Where was the cloth that had been wrapped around Jesus' head when Peter entered the tomb? (John 20:7)", opts: ["with the linen strips", "still lying in its place, separate from the linen", "folded up by itself, in a separate place"], a: 2, ref: "John 20:7" },
+                { q: "Whom did the Jews consider to be their father? (John 8:39)", opts: ["God", "Moses", "Abraham"], a: 2, ref: "John 8:39" },
+                { q: "Through whom was the law given? (John 1:17)", opts: ["Isaiah", "Moses", "the prophets"], a: 1, ref: "John 1:17" },
+                { q: "To whom did Jesus say: \"...I told you that you have seen me and still you do not believe\"? (John 6:36)", opts: ["to the Pharisees", "to the Jews", "to the crowd that came looking for him"], a: 2, ref: "John 6:36" },
+                { q: "When Jesus arrived in Judea, he found that Lazarus had been in the tomb for: (John 11:17)", opts: ["three days", "four days", "seven days"], a: 1, ref: "John 11:17" },
+                { q: "From whom did the command regarding circumcision come? (John 7:22)", opts: ["from Moses", "from the prophets", "from the patriarchs"], a: 2, ref: "John 7:22" },
+                { q: "Who said: \"What? Are we blind too?\" (John 9:40)", opts: ["the Jews", "the Pharisees", "the parents of the man born blind"], a: 1, ref: "John 9:40" },
+                { q: "Who asked Jesus: \"Lord, why do you intend to show yourself to us and not to the world?\" (John 14:22)", opts: ["Judas (not Judas Iscariot)", "Thomas", "Philip"], a: 0, ref: "John 14:22" },
+                { q: "After leaving Jerusalem, the Lord Jesus came with his disciples to baptize: (John 3:22)", opts: ["near Salim", "in the Judean countryside", "at Aenon"], a: 1, ref: "John 3:22" },
+                { q: "What was the name of the valley that Jesus crossed with his disciples to enter the garden? (John 18:1)", opts: ["Cherith", "Kidron", "Jordan"], a: 1, ref: "John 18:1" },
+                { q: "What command did the Lord Jesus receive from the Father? (John 10:18)", opts: ["to lay down his life for the sheep", "to lay down his life and to take it up again", "to lay down his life for the nation"], a: 1, ref: "John 10:18" },
+                { q: "What illness did the son of the royal official who asked Jesus to heal his child suffer from? (John 4:46, 52)", opts: ["fever", "leprosy", "he was lame from birth"], a: 0, ref: "John 4:52" },
+                { q: "Why did no one speak publicly about Jesus in Jerusalem? (John 7:13)", opts: ["because they were afraid of the Jewish leaders", "because they believed he was the Messiah", "because they were amazed at his teaching"], a: 0, ref: "John 7:13" },
+                { q: "Who remained with the Lord Jesus when all the disciples were scattered, each to their own home? (John 16:32)", opts: ["no one", "Peter", "the Father"], a: 2, ref: "John 16:32" },
+                { q: "About whom is it said that they saw Jesus but did not know it was him? (John 20:14)", opts: ["Mary Magdalene", "Simon Peter", "Thomas"], a: 0, ref: "John 20:14" },
+                { q: "Whom did the Law call \"gods\"? (John 10:35)", opts: ["the prophets", "those to whom the word of God came", "those who believed the word of God"], a: 1, ref: "John 10:35" }
+            ],
+            ma: [
+                { q: "\"The world hates you because: (15:19).", opts: ["you do not belong to the world\"", "I have chosen you out of the world\"", "you are my disciples\""], a: [0, 1], ref: "John 15:19" },
+                { q: "\"You did not choose me, but I chose you and appointed you: (15:16)", opts: ["so that you might go and bear fruit\"", "to be my disciples\"", "to do what I command you\""], a: [0], ref: "John 15:16" },
+                { q: "The world cannot accept the Spirit of truth because: (14:17)", opts: ["it neither sees him", "it does not remain in him", "nor knows him"], a: [0, 2], ref: "John 14:17" },
+                { q: "\"Anyone who loves me: (14:21)", opts: ["will obey my teaching and my Father will love them\"", "will be loved by my Father\"", "I too will love them and show myself to them\""], a: [0, 1, 2], ref: "John 14:21" },
+                { q: "During the supper, Jesus got up from the meal: (13:4,5)", opts: ["He took off his outer clothing", "He wrapped a towel around his waist", "He poured water into a basin and began to wash his disciples' feet, drying them with the towel that was wrapped around him"], a: [0, 1, 2], ref: "John 13:4,5" },
+                { q: "Regarding the one who was going to betray Him, Jesus said to the disciples: (13:11, 18, 19)", opts: ["\"Not every one of you is clean\"", "\"This is to fulfill this passage of Scripture: 'He who shared my bread has turned against me'\"", "\"I am telling you now before it happens, so that when it does happen you will believe that I am who I am\""], a: [0, 1, 2], ref: "John 13:11, 18, 19" },
+                { q: "About Judas we are told that: (12:4,6)", opts: ["he cared for the poor", "he was one of Jesus' disciples", "he was a thief"], a: [1, 2], ref: "John 12:4,6" },
+                { q: "What were the three siblings doing at dinner when they invited Jesus to their home? (12:2,3)", opts: ["Martha served", "Lazarus was among those reclining at the table with Him", "Mary anointed His feet and wiped them"], a: [0, 1, 2], ref: "John 12:2,3" },
+                { q: "About the Jews who were trying to seize Him, Jesus said: (8:23,26)", opts: ["\"You are from below; I am from above\"", "\"You are of this world; I am not of this world\"", "\"I have much to say in judgment of you\""], a: [0, 1, 2], ref: "John 8:23,26" },
+                { q: "Where did Jesus appear to his disciples after the resurrection? (John 20:19, 26; 21:1)", opts: ["a. in a place where they were gathered", "b. by the Sea of Galilee (Sea of Tiberias)", "c. in a house where they were together"], a: [0, 1, 2], ref: "John 20:19, 26; 21:1" },
+                { q: "Where was John when some Pharisees sent messengers to ask him who he was? (John 1:28)", opts: ["a. Jerusalem", "b. Bethany", "c. on the other side of the Jordan"], a: [1, 2], ref: "John 1:28" },
+                { q: "When the devil lies, he speaks his native language, for he is: (John 8:44)", opts: ["a. a liar", "b. a murderer", "c. the father of lies"], a: [0, 2], ref: "John 8:44" },
+                { q: "Why did Jesus' brothers advise Him to go to Judea? (7:3,5)", opts: ["so that His disciples might see the works He does", "so He could show Himself to the world", "because they did not believe in Him"], a: [0, 1, 2], ref: "7:3,5" },
+                { q: "According to Jesus' teaching about the devil, which of the following statements are true? (8:44)", opts: ["He was a murderer from the beginning.", "There is no truth in him.", "He is a liar."], a: [0, 1, 2], ref: "8:44" },
+                { q: "The Pharisees summoned the man who had been healed by Jesus a second time and: (9:28, 34)", opts: ["they hurled insults at him", "they drove him out of the Temple", "they threw him out"], a: [0, 2], ref: "9:28, 34" },
+                { q: "Anyone who does not enter the sheep pen by the gate, but climbs in by some other way, is: (10:1)", opts: ["a gatekeeper", "a thief", "a robber"], a: [1, 2], ref: "10:1" },
+                { q: "About Mary we are told that: (11:2)", opts: ["she anointed the Lord with perfume", "she had a brother named Lazarus", "she wiped the Lord's feet with her hair"], a: [0, 1, 2], ref: "11:2" },
+                { q: "After the voice was heard from heaven, Jesus said: (12:23, 31-32)", opts: ["\"Now is the time for judgment on this world\"", "\"Now the prince of this world will be driven out\"", "\"Now the Son of Man will be glorified\""], a: [0, 1], ref: "12:23, 31-32" },
+                { q: "When did Judas hurry out from the Supper? (13:30)", opts: ["after he took the piece of bread from Jesus' hand", "at night", "when the rooster crowed"], a: [0, 1], ref: "13:30" },
+                { q: "\"Anyone who believes in me: (14:12,13)", opts: ["will do the works I have been doing\"", "will do even greater things than these\"", "I will do whatever you ask in my name\""], a: [0, 1], ref: "14:12,13" },
+                { q: "\"If you bear much fruit: (15:8)", opts: ["this is to my Father's glory\"", "showing yourselves to be my disciples\"", "whatever you ask will be given to you\""], a: [0, 1], ref: "15:8" },
+                { q: "Which of these are true about the children of God? (John 1:13)", opts: ["born of natural descent", "born of human decision", "born of a husband's will"], a: [], ref: "John 1:13" },
+                { q: "The one and only Son (John 1:18)", opts: ["is himself God", "is in closest relationship with the Father", "has made him known"], a: [0, 1, 2], ref: "John 1:18" },
+                { q: "Jesus says about himself (John 10:17-18)", opts: ["no one takes my life from me", "I lay it down of my own accord", "I take it up again"], a: [0, 1, 2], ref: "John 10:17-18" }
+            ]
+        };
+
+        let state = { count: 3, teams: [], current: 0, used: { tf:[], mc:[], ma:[] } };
+
+        function setTeamCount(n) {
+            state.count = n;
+            document.querySelectorAll('#setup .btn-outline').forEach((b, i) => b.classList.toggle('active', (i+2)===n));
+            const div = document.getElementById('team-names');
+            div.innerHTML = '';
+            for(let i=1; i<=n; i++) div.innerHTML += `<input type="text" id="name-${i}" value="Team ${i}" style="margin:5px; padding:10px; border-radius:5px;">`;
+        }
+
+        function initGame() {
+            for(let i=1; i<=state.count; i++) state.teams.push({ name: document.getElementById(`name-${i}`).value, score: 0 });
+            document.getElementById('setup').classList.add('hidden');
+            document.getElementById('game').classList.remove('hidden');
+            renderScoreBoard();
+            renderBoard();
+        }
+
+        function renderScoreBoard() {
+            const sb = document.getElementById('score-board');
+            sb.innerHTML = state.teams.map((t, i) => `
+                <div class="team-card ${i === state.current ? 'active' : ''}">
+                    <div style="font-weight:900">${t.name}</div>
+                    <div style="font-size:1.8rem">${t.score}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderBoard() {
+            const b = document.getElementById('board');
+            const cats = [{id:'tf',n:'True/False',p:100}, {id:'mc',n:'Multiple Choice',p:200}, {id:'ma',n:'Multiple Answer',p:300}];
+            b.innerHTML = cats.map(c => `<div class="cat-header">${c.n}</div>`).join('');
+            const max = Math.max(data.tf.length, data.mc.length, data.ma.length);
+            for(let i=0; i<max; i++) {
+                cats.forEach(c => {
+                    const q = data[c.id][i];
+                    if(!q) { b.innerHTML += `<div></div>`; return; }
+                    const used = state.used[c.id].includes(i);
+                    b.innerHTML += `<div class="q-cell ${used ? 'used' : ''}" onclick="openQ('${c.id}', ${i})">${used ? '' : c.p}</div>`;
+                });
+            }
+        }
+
+        function openQ(cat, idx) {
+            if(state.used[cat].includes(idx)) return;
+            const q = data[cat][idx];
+            const inner = document.getElementById('modal-inner');
+            document.getElementById('q-modal').classList.add('active');
+            let html = `<h2>${q.q}</h2><div id="options">`;
+            if(cat === 'tf') {
+                html += `<div class="opt" onclick="evalTF(true, ${idx})">TRUE</div><div class="opt" onclick="evalTF(false, ${idx})">FALSE</div>`;
+            } else if(cat === 'mc') {
+                q.opts.forEach((o, i) => html += `<div class="opt mc-opt" onclick="evalMC(${i}, ${idx})">${o}</div>`);
+            } else {
+                q.opts.forEach((o, i) => html += `<div class="opt ma-opt" data-idx="${i}" onclick="this.classList.toggle('selected')">${o}</div>`);
+                html += `<button class="btn" onclick="evalMA(${idx})" style="width:100%">SUBMIT ANSWERS</button>`;
+            }
+            html += `</div><div id="feedback" class="feedback"></div>`;
+            inner.innerHTML = html;
+        }
+
+        function evalTF(val, idx) {
+            const q = data.tf[idx];
+            showResult(val === q.a, q.exp, 'tf', idx, 100);
+        }
+
+        function evalMC(val, idx) {
+            const q = data.mc[idx];
+            const opts = document.querySelectorAll('.mc-opt');
+            opts[q.a].classList.add('correct');
+            if(val !== q.a) opts[val].classList.add('incorrect');
+            showResult(val === q.a, `Correct Answer: ${q.opts[q.a]}`, 'mc', idx, 200);
+        }
+
+        function evalMA(idx) {
+            const q = data.ma[idx];
+            const sel = Array.from(document.querySelectorAll('.ma-opt.selected')).map(e => parseInt(e.dataset.idx));
+            const correct = JSON.stringify(sel.sort()) === JSON.stringify(q.a.sort());
+            document.querySelectorAll('.ma-opt').forEach((e, i) => {
+                if(q.a.includes(i)) e.classList.add('correct');
+                else if(sel.includes(i)) e.classList.add('incorrect');
+            });
+            const ansStr = q.a.map(ai => q.opts[ai]).join('<br>');
+            showResult(correct, `Correct options:<br>${ansStr}`, 'ma', idx, 300);
+        }
+
+        function showResult(correct, msg, cat, idx, pts) {
+            if(correct) state.teams[state.current].score += pts;
+            const f = document.getElementById('feedback');
+            f.className = `feedback active ${correct ? 'correct' : 'incorrect'}`;
+            f.innerHTML = `<h1>${correct ? 'CORRECT!' : 'INCORRECT'}</h1><p>${msg}</p><button class="btn" onclick="closeQ('${cat}', ${idx})">CONTINUE</button>`;
+            document.getElementById('options').style.pointerEvents = 'none';
+        }
+
+        function closeQ(cat, idx) {
+            state.used[cat].push(idx);
+            state.current = (state.current + 1) % state.teams.length;
+            document.getElementById('q-modal').classList.remove('active');
+            renderScoreBoard();
+            renderBoard();
+        }
+
+        setTeamCount(3);
+    </script>
+</body>
+</html>
